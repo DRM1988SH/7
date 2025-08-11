@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الذبائح</title>
+    <!-- Tailwind CSS for modern styling and responsiveness -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <!-- ar_EG.js for Arabic localization -->
+    <script src="https://unpkg.com/jspdf-autotable@3.5.25/dist/locale/ar_EG.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .container {
+            max-width: 100%;
+        }
+        .screen {
+            display: none;
+            min-height: 100vh;
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn {
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+        .gradient-btn-blue {
+            background-image: linear-gradient(to right, #60a5fa, #3b82f6);
+            color: white;
+        }
+        .gradient-btn-green {
+            background-image: linear-gradient(to right, #4ade80, #22c55e);
+            color: white;
+        }
+        .gradient-btn-purple {
+            background-image: linear-gradient(to right, #c084fc, #a855f7);
+            color: white;
+        }
+        .gradient-btn-red {
+            background-image: linear-gradient(to right, #f87171, #ef4444);
+            color: white;
+        }
+        .header {
+            border-bottom: 2px solid #e2e8f0;
+        }
+        input, select {
+            border-radius: 0.5rem;
+            border: 1px solid #e2e8f0;
+            padding: 0.5rem;
+            width: 100%;
+        }
+        /* Custom print styling */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-area, #print-area * {
+                visibility: visible;
+            }
+            #print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 1rem;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+        .food-card {
+            width: 9.701in;
+            height: 1.907in;
+            box-sizing: border-box;
+            border: 2px solid black;
+            padding: 0.5in;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-direction: row-reverse;
+            background-color: #fff;
+        }
+        .food-card-column {
+            display: flex;
+            flex-direction: column;
+            gap: 0.1in;
+            width: 30%;
+        }
+        .food-card-box {
+            border: 2px solid black;
+            padding: 0.1in 0.2in;
+            font-size: 0.3in;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .food-card-label {
+            font-size: 0.35in;
+            font-weight: bold;
+            margin-bottom: 0.05in;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <!-- Main Container for all screens -->
+    <div id="app" class="container mx-auto">
+
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="screen flex flex-col items-center justify-center text-center p-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-8">نظام إدارة الذبائح وسجلات المتعاملين</h1>
+            <img id="welcome-image" src="https://static.vecteezy.com/system/resources/previews/043/524/239/non_2x/camel-head-silhouette-without-background-vector.jpg" alt="صورة ترحيبية" class="w-2/3 md:w-1/3 rounded-lg shadow-lg">
+        </div>
+
+        <!-- Login Screen -->
+        <div id="login-screen" class="screen flex flex-col items-center justify-center p-8">
+            <div class="bg-gray-50 p-8 rounded-lg shadow-xl w-full max-w-sm text-center">
+                <!-- تم تعديل الصورة لتكون مربعة بدلاً من دائرية -->
+                <img id="login-image" src="https://placehold.co/100x100/A855F7/ffffff?text=شعار" alt="صورة شعار" class="mx-auto mb-4 rounded-lg">
+                <h2 class="text-3xl font-bold text-gray-700 mb-6">تسجيل الدخول</h2>
+                <input type="text" id="employee-id" placeholder="الرقم الوظيفي (70062)" class="text-center p-3 mb-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <button onclick="handleLogin()" class="w-full p-3 text-lg font-semibold rounded-lg gradient-btn-purple">
+                    <i class="fas fa-sign-in-alt ml-2"></i> تسجيل الدخول
+                </button>
+            </div>
+        </div>
+
+        <!-- Dashboard Screen -->
+        <div id="dashboard-screen" class="screen flex flex-col p-8">
+            <div class="header text-center pb-4 mb-8">
+                <h1 class="text-4xl font-bold text-gray-800">لوحة التحكم</h1>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <button onclick="showScreen('data-entry-screen')" class="btn gradient-btn-blue p-8 flex flex-col items-center justify-center text-lg font-semibold">
+                    <i class="fas fa-edit text-4xl mb-2"></i>
+                    <span>إدخال البيانات اليومية</span>
+                </button>
+                <button onclick="showScreen('customer-report-screen')" class="btn gradient-btn-green p-8 flex flex-col items-center justify-center text-lg font-semibold">
+                    <i class="fas fa-users text-4xl mb-2"></i>
+                    <span>تقرير المتعاملين</span>
+                </button>
+                <button onclick="showScreen('invoices-screen')" class="btn gradient-btn-purple p-8 flex flex-col items-center justify-center text-lg font-semibold">
+                    <i class="fas fa-file-invoice text-4xl mb-2"></i>
+                    <span>شاشة الفواتير</span>
+                </button>
+                <button onclick="showScreen('stats-report-screen')" class="btn gradient-btn-red p-8 flex flex-col items-center justify-center text-lg font-semibold">
+                    <i class="fas fa-chart-bar text-4xl mb-2"></i>
+                    <span>تقرير الإحصاء والمالية</span>
+                </button>
+                <button onclick="showScreen('settings-screen')" id="settings-btn" class="btn bg-gray-600 text-white p-8 flex flex-col items-center justify-center text-lg font-semibold">
+                    <i class="fas fa-cog text-4xl mb-2"></i>
+                    <span>إعدادات النظام</span>
+                </button>
+                <button onclick="logout()" class="btn bg-gray-500 text-white p-8 flex flex-col items-center justify-center text-lg font-semibold">
+                    <i class="fas fa-sign-out-alt text-4xl mb-2"></i>
+                    <span>تسجيل الخروج</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Daily Data Entry Screen -->
+        <div id="data-entry-screen" class="screen p-8">
+            <div class="header flex justify-between items-center pb-4 mb-8">
+                <h1 class="text-3xl font-bold text-gray-800">نظام إدخال الذبائح اليومية وسجلات المتعاملين</h1>
+                <img id="data-entry-logo" src="https://placehold.co/100x100/ffffff/333333?text=شعار" alt="شعار" class="h-16">
+            </div>
+            <button onclick="showScreen('dashboard-screen')" class="btn bg-gray-400 text-white p-2 mb-4 text-sm font-semibold">
+                <i class="fas fa-arrow-right ml-2"></i>عودة
+            </button>
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md mb-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="location" class="block text-gray-700 font-semibold mb-2">موقع المسلخ</label>
+                    <select id="location" class="p-3">
+                        <option value="">-- اختر الموقع --</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="phone-number" class="block text-gray-700 font-semibold mb-2">رقم التليفون</label>
+                    <input type="tel" id="phone-number" class="p-3">
+                </div>
+                <div>
+                    <label for="customer-name" class="block text-gray-700 font-semibold mb-2">اسم المتعامل</label>
+                    <input type="text" id="customer-name" class="p-3">
+                </div>
+                <div>
+                    <label for="invoice-number" class="block text-gray-700 font-semibold mb-2">رقم الفاتورة</label>
+                    <input type="text" id="invoice-number" class="p-3 bg-gray-200" disabled>
+                </div>
+                <div>
+                    <label for="slaughter-number" class="block text-gray-700 font-semibold mb-2">رقم الذبيحة</label>
+                    <input type="text" id="slaughter-number" class="p-3">
+                </div>
+                <div>
+                    <label for="sticker-number" class="block text-gray-700 font-semibold mb-2">رقم الإستيكر</label>
+                    <select id="sticker-number" class="p-3"></select>
+                </div>
+                <div>
+                    <label for="slaughter-type" class="block text-gray-700 font-semibold mb-2">نوع الذبيحة</label>
+                    <select id="slaughter-type" class="p-3"></select>
+                </div>
+                <div>
+                    <label for="cutting-type" class="block text-gray-700 font-semibold mb-2">نوع التقطيع</label>
+                    <select id="cutting-type" class="p-3"></select>
+                </div>
+                <div>
+                    <label for="quantity" class="block text-gray-700 font-semibold mb-2">العدد</label>
+                    <input type="number" id="quantity" value="1" min="1" class="p-3">
+                </div>
+                <div>
+                    <label for="price" class="block text-gray-700 font-semibold mb-2">السعر (لكل ذبيحة)</label>
+                    <input type="text" id="price" class="p-3 bg-gray-200" disabled>
+                </div>
+                <div>
+                    <label for="accessories" class="block text-gray-700 font-semibold mb-2">الملحقات</label>
+                    <select id="accessories" class="p-3">
+                        <option value="كل شيء">كل شيء</option>
+                        <option value="كرش ومصران">كرش ومصران</option>
+                        <option value="كوارع">كوارع</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="payment-method" class="block text-gray-700 font-semibold mb-2">طريقة الدفع</label>
+                    <select id="payment-method" class="p-3">
+                        <option value="كاش">كاش</option>
+                        <option value="بطاقة">بطاقة</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex flex-col md:flex-row gap-4 justify-center">
+                <button onclick="addSlaughterRecord()" class="btn gradient-btn-blue p-4 text-lg font-semibold">
+                    <i class="fas fa-plus ml-2"></i> إضافة ذبيحة
+                </button>
+                <button onclick="printInvoice('data-entry-print')" class="btn gradient-btn-green p-4 text-lg font-semibold">
+                    <i class="fas fa-print ml-2"></i> طباعة الفاتورة
+                </button>
+                <button onclick="printFoodCard()" class="btn gradient-btn-purple p-4 text-lg font-semibold">
+                    <i class="fas fa-ticket-alt ml-2"></i> طباعة البطاقة الغذائية
+                </button>
+            </div>
+        </div>
+
+        <!-- Customer Report Screen -->
+        <div id="customer-report-screen" class="screen p-8">
+            <div class="header flex justify-between items-center pb-4 mb-8">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">مسالخ بلدية منطقة الظفرة</h1>
+                    <h2 id="report-location-title" class="text-xl text-gray-600 mt-2"></h2>
+                </div>
+                <img id="report-logo" src="https://placehold.co/100x100/ffffff/333333?text=شعار" alt="شعار" class="h-16">
+            </div>
+            <button onclick="showScreen('dashboard-screen')" class="btn bg-gray-400 text-white p-2 mb-4 text-sm font-semibold">
+                <i class="fas fa-arrow-right ml-2"></i>عودة
+            </button>
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md mb-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label for="filter-location" class="block text-gray-700 font-semibold mb-2">تصفية حسب الموقع</label>
+                    <select id="filter-location" class="p-3"></select>
+                </div>
+                <div>
+                    <label for="filter-date" class="block text-gray-700 font-semibold mb-2">تصفية حسب التاريخ</label>
+                    <input type="date" id="filter-date" class="p-3">
+                </div>
+                <button onclick="filterCustomerReport()" class="btn gradient-btn-blue p-3 self-end">
+                    <i class="fas fa-filter ml-2"></i> تصفية
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full bg-white rounded-lg shadow-md">
+                    <thead>
+                        <tr class="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
+                            <th class="py-3 px-6 text-right">التاريخ</th>
+                            <th class="py-3 px-6 text-right">رقم التليفون</th>
+                            <th class="py-3 px-6 text-right">اسم المتعامل</th>
+                            <th class="py-3 px-6 text-right">رقم الفاتورة</th>
+                            <th class="py-3 px-6 text-right">نوع الذبيحة</th>
+                            <th class="py-3 px-6 text-right">رقم الذبيحة</th>
+                            <th class="py-3 px-6 text-right">العدد</th>
+                            <th class="py-3 px-6 text-right">الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customer-report-table-body" class="text-gray-600 text-sm font-light">
+                        <!-- Table rows will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+            <button onclick="exportCustomerReportToPdf()" class="btn gradient-btn-red p-4 mt-8 w-full md:w-auto self-end">
+                <i class="fas fa-file-pdf ml-2"></i> تصدير PDF
+            </button>
+        </div>
+
+        <!-- Statistics & Financial Report Screen -->
+        <div id="stats-report-screen" class="screen p-8">
+            <div class="header flex justify-between items-center pb-4 mb-8">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">تقرير الإحصاء والمالية</h1>
+                    <h2 id="stats-report-location-title" class="text-xl text-gray-600 mt-2"></h2>
+                </div>
+                <img id="stats-report-logo" src="https://placehold.co/100x100/ffffff/333333?text=شعار" alt="شعار" class="h-16">
+            </div>
+            <button onclick="showScreen('dashboard-screen')" class="btn bg-gray-400 text-white p-2 mb-4 text-sm font-semibold">
+                <i class="fas fa-arrow-right ml-2"></i>عودة
+            </button>
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md mb-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label for="stats-filter-location" class="block text-gray-700 font-semibold mb-2">تصفية حسب الموقع</label>
+                    <select id="stats-filter-location" class="p-3"></select>
+                </div>
+                <div>
+                    <label for="stats-filter-date" class="block text-gray-700 font-semibold mb-2">تصفية حسب التاريخ</label>
+                    <input type="date" id="stats-filter-date" class="p-3">
+                </div>
+                <div>
+                    <label for="stats-filter-slaughter-type" class="block text-gray-700 font-semibold mb-2">تصفية حسب نوع الذبيحة</label>
+                    <select id="stats-filter-slaughter-type" class="p-3"></select>
+                </div>
+                <div>
+                    <label for="stats-filter-cutting-type" class="block text-gray-700 font-semibold mb-2">تصفية حسب نوع التقطيع</label>
+                    <select id="stats-filter-cutting-type" class="p-3"></select>
+                </div>
+                <button onclick="filterStatsReport()" class="btn gradient-btn-blue p-3 self-end">
+                    <i class="fas fa-filter ml-2"></i> تصفية
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full bg-white rounded-lg shadow-md">
+                    <thead>
+                        <tr class="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
+                            <th class="py-3 px-6 text-right">البند</th>
+                            <th class="py-3 px-6 text-right">التفاصيل</th>
+                            <th class="py-3 px-6 text-right">العدد</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stats-report-table-body" class="text-gray-600 text-sm font-light">
+                        <!-- Table rows will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+            <button onclick="exportStatsReportToPdf()" class="btn gradient-btn-red p-4 mt-8 w-full md:w-auto self-end">
+                <i class="fas fa-file-pdf ml-2"></i> تصدير PDF
+            </button>
+        </div>
+        
+        <!-- Invoices Screen -->
+        <div id="invoices-screen" class="screen p-8">
+            <div class="header flex justify-between items-center pb-4 mb-8">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">الفواتير</h1>
+                    <h2 id="invoice-details-title" class="text-xl text-gray-600 mt-2"></h2>
+                </div>
+                <img id="invoice-screen-logo" src="https://placehold.co/100x100/ffffff/333333?text=شعار" alt="شعار" class="h-16">
+            </div>
+            <button onclick="showScreen('dashboard-screen')" class="btn bg-gray-400 text-white p-2 mb-4 text-sm font-semibold">
+                <i class="fas fa-arrow-right ml-2"></i>عودة
+            </button>
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md mb-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="invoice-search-phone" class="block text-gray-700 font-semibold mb-2">البحث برقم التليفون</label>
+                    <input type="tel" id="invoice-search-phone" class="p-3">
+                </div>
+                <button onclick="searchInvoiceByPhone()" class="btn gradient-btn-blue p-3 self-end">
+                    <i class="fas fa-search ml-2"></i> بحث
+                </button>
+            </div>
+            <div id="invoice-details" class="bg-white p-6 rounded-lg shadow-md hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-800">تفاصيل الفاتورة</h3>
+                        <p class="text-gray-600">رقم الفاتورة: <span id="invoice-details-number"></span></p>
+                    </div>
+                    <button onclick="printInvoice('invoice-details-print')" class="btn gradient-btn-green p-2 text-sm">
+                        <i class="fas fa-print ml-2"></i> طباعة الفاتورة
+                    </button>
+                </div>
+                <table class="w-full text-sm text-gray-600">
+                    <tbody id="invoice-details-table-body"></tbody>
+                </table>
+            </div>
+            <div id="no-invoice-found" class="text-center text-red-500 mt-4 hidden">
+                <i class="fas fa-exclamation-triangle ml-2"></i> لم يتم العثور على فاتورة بهذا الرقم.
+            </div>
+        </div>
+
+        <!-- Settings Screen -->
+        <div id="settings-screen" class="screen p-8">
+            <div class="header flex justify-between items-center pb-4 mb-8">
+                <h1 class="text-3xl font-bold text-gray-800">إعدادات النظام</h1>
+                <img id="settings-logo" src="https://placehold.co/100x100/ffffff/333333?text=شعار" alt="شعار" class="h-16">
+            </div>
+            <button onclick="showScreen('dashboard-screen')" class="btn bg-gray-400 text-white p-2 mb-4 text-sm font-semibold">
+                <i class="fas fa-arrow-right ml-2"></i>عودة
+            </button>
+            <div class="bg-gray-50 p-6 rounded-lg shadow-md mb-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <!-- User Management -->
+                <div class="p-4 bg-white rounded-lg shadow-inner">
+                    <h2 class="text-xl font-bold mb-4">إدارة المستخدمين</h2>
+                    <label class="block text-gray-700 font-semibold mb-2">
+                        الرقم الوظيفي للمسؤول (Admin):
+                    </label>
+                    <input type="text" id="admin-id-input" class="p-2 w-full bg-gray-200" disabled>
+                </div>
+
+                <!-- Locations and Prefixes -->
+                <div class="p-4 bg-white rounded-lg shadow-inner">
+                    <h2 class="text-xl font-bold mb-4">إدارة المواقع والبادئات</h2>
+                    <div id="locations-list" class="mb-4"></div>
+                    <div class="flex gap-2">
+                        <input type="text" id="new-location-name" placeholder="اسم الموقع" class="p-2 w-1/2">
+                        <input type="text" id="new-location-prefix" placeholder="بادئة الفاتورة (مثال: GHSH)" class="p-2 w-1/2">
+                    </div>
+                    <button onclick="addLocation()" class="btn gradient-btn-blue p-2 mt-2 w-full text-sm">
+                        <i class="fas fa-plus ml-2"></i> إضافة موقع
+                    </button>
+                </div>
+
+                <!-- Slaughter Types, Cutting Types, Prices -->
+                <div class="p-4 bg-white rounded-lg shadow-inner col-span-1 md:col-span-2">
+                    <h2 class="text-xl font-bold mb-4">إعدادات الذبائح والتقطيع</h2>
+                    <div id="slaughter-types-list" class="mb-4"></div>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+                        <input type="text" id="new-slaughter-type" placeholder="نوع الذبيحة" class="p-2">
+                        <input type="text" id="new-cutting-type" placeholder="نوع التقطيع" class="p-2">
+                        <input type="number" id="new-slaughter-price" placeholder="السعر" class="p-2">
+                        <button onclick="addSlaughterSetting()" class="btn gradient-btn-green p-2 text-sm">
+                            <i class="fas fa-plus ml-2"></i> إضافة إعداد ذبيحة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Image Uploads -->
+                <div class="p-4 bg-white rounded-lg shadow-inner col-span-1 md:col-span-2">
+                    <h2 class="text-xl font-bold mb-4">تحميل الصور</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-gray-700 font-semibold">شعار التطبيق الموحد</label>
+                            <input type="file" id="upload-app-logo" accept="image/*" class="p-2">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 font-semibold">صورة شاشة الترحيب</label>
+                            <input type="file" id="upload-welcome-image" accept="image/*" class="p-2">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 font-semibold">شعار البطاقة الغذائية</label>
+                            <input type="file" id="upload-food-card-logo" accept="image/*" class="p-2">
+                        </div>
+                    </div>
+                </div>
+                <button onclick="saveSettings()" class="btn gradient-btn-blue p-4 text-lg font-semibold col-span-1 md:col-span-2">
+                    <i class="fas fa-save ml-2"></i> حفظ الإعدادات
+                </button>
+            </div>
+        </div>
+
+        <!-- The Modal/Print Area - Hidden by default -->
+        <div id="print-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 hidden">
+            <div class="bg-white rounded-lg shadow-xl max-h-screen overflow-y-auto p-6 relative w-full max-w-2xl">
+                <button onclick="closePrintModal()" class="absolute top-4 left-4 text-gray-500 hover:text-gray-800 text-2xl font-bold">&times;</button>
+                <div id="print-area"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const EMPLOYEE_ID = '70062'; // Admin ID
+        let currentUserId = null;
+        let dailyRecords = JSON.parse(localStorage.getItem('dailyRecords')) || [];
+        let invoiceCounters = JSON.parse(localStorage.getItem('invoiceCounters')) || {};
+        let settings = JSON.parse(localStorage.getItem('settings')) || {
+            images: {
+                welcome: "https://static.vecteezy.com/system/resources/previews/043/524/239/non_2x/camel-head-silhouette-without-background-vector.jpg",
+                appLogo: "https://placehold.co/100x100/A855F7/ffffff?text=شعار",
+                foodCard: "https://placehold.co/100x100/A855F7/ffffff?text=شعار"
+            },
+            locations: [
+                { name: 'مسلخ مدينة زايد', prefix: 'ZAYD' },
+                { name: 'مسلخ مدينة ليوا', prefix: 'LIWA' },
+                { name: 'مسلخ مدينة المرفأ', prefix: 'MRFA' },
+                { name: 'مسلخ مدينة غياثي', prefix: 'GHSH' },
+                { name: 'مسلخ مدينة السلع', prefix: 'SILA' },
+                { name: 'مسلخ مدينة دلما', prefix: 'DLMA' },
+                { name: 'المسلخ المتنقل 1', prefix: 'M1' },
+                { name: 'المسلخ المتنقل 2', prefix: 'M2' },
+            ],
+            slaughterSettings: [
+                { type: 'خروف', price: 60, cuttingTypes: ['ثلاجة', 'كامل', 'عزيمة', 'تقطيع حسب الطلب'] },
+                { type: 'ماعز', price: 50, cuttingTypes: ['ثلاجة', 'كامل', 'عزيمة', 'تقطيع حسب الطلب'] },
+                { type: 'بقر', price: 150, cuttingTypes: ['ثلاجة', 'كامل', 'عزيمة', 'تقطيع حسب الطلب'] },
+                { type: 'عجل صغير', price: 120, cuttingTypes: ['ثلاجة', 'كامل', 'عزيمة', 'تقطيع حسب الطلب'] },
+                { type: 'حوار صغير', price: 100, cuttingTypes: ['ثلاجة', 'كامل', 'عزيمة', 'تقطيع حسب الطلب'] },
+                { type: 'جمل', price: 200, cuttingTypes: ['ثلاجة', 'كامل', 'عزيمة', 'تقطيع حسب الطلب'] },
+            ],
+            users: [EMPLOYEE_ID]
+        };
+
+        // DOM Elements
+        const screens = document.querySelectorAll('.screen');
+        const welcomeImage = document.getElementById('welcome-image');
+        const loginImage = document.getElementById('login-image');
+        const dataEntryLogo = document.getElementById('data-entry-logo');
+        const reportLogo = document.getElementById('report-logo');
+        const invoiceScreenLogo = document.getElementById('invoice-screen-logo');
+        const statsReportLogo = document.getElementById('stats-report-logo');
+        const settingsLogo = document.getElementById('settings-logo');
+        const settingsBtn = document.getElementById('settings-btn');
+        const employeeIdInput = document.getElementById('employee-id');
+        const locationSelect = document.getElementById('location');
+        const phoneNumberInput = document.getElementById('phone-number'); // Added phone number input
+        const customerNameInput = document.getElementById('customer-name'); // Added customer name input
+        const slaughterTypeSelect = document.getElementById('slaughter-type');
+        const cuttingTypeSelect = document.getElementById('cutting-type');
+        const priceInput = document.getElementById('price');
+        const invoiceNumberInput = document.getElementById('invoice-number');
+        const stickerNumberSelect = document.getElementById('sticker-number');
+        const customerReportTableBody = document.getElementById('customer-report-table-body');
+        const reportLocationTitle = document.getElementById('report-location-title');
+        const statsReportTableBody = document.getElementById('stats-report-table-body');
+        const statsReportLocationTitle = document.getElementById('stats-report-location-title');
+        const invoiceDetailsBody = document.getElementById('invoice-details-table-body');
+        const invoiceDetailsDiv = document.getElementById('invoice-details');
+        const noInvoiceFoundDiv = document.getElementById('no-invoice-found');
+        const printModal = document.getElementById('print-modal');
+        const printArea = document.getElementById('print-area');
+        
+        // General Utility Functions
+        function showScreen(id) {
+            screens.forEach(screen => screen.style.display = 'none');
+            document.getElementById(id).style.display = 'block';
+        }
+
+        function saveState() {
+            localStorage.setItem('dailyRecords', JSON.stringify(dailyRecords));
+            localStorage.setItem('invoiceCounters', JSON.stringify(invoiceCounters));
+            localStorage.setItem('settings', JSON.stringify(settings));
+        }
+
+        function initApp() {
+            // Load and apply settings
+            updateImages();
+            populateLocationsDropdowns();
+            populateSlaughterTypesDropdowns();
+            populateStickerNumbersDropdown();
+
+            // Set up event listeners
+            locationSelect.addEventListener('change', updateInvoiceNumberPrefix);
+            slaughterTypeSelect.addEventListener('change', updateSlaughterPriceAndCuttingTypes);
+            phoneNumberInput.addEventListener('input', lookupCustomerName); // New: Add event listener to phone number input
+
+            // Show welcome screen initially, then transition to login
+            showScreen('welcome-screen');
+            setTimeout(() => {
+                showScreen('login-screen');
+            }, 500);
+        }
+
+        function updateImages() {
+            if (settings.images.welcome) welcomeImage.src = settings.images.welcome;
+            if (settings.images.appLogo) {
+                loginImage.src = settings.images.appLogo;
+                dataEntryLogo.src = settings.images.appLogo;
+                reportLogo.src = settings.images.appLogo;
+                invoiceScreenLogo.src = settings.images.appLogo;
+                statsReportLogo.src = settings.images.appLogo;
+                settingsLogo.src = settings.images.appLogo;
+            }
+        }
+
+        function populateLocationsDropdowns() {
+            const dropdowns = document.querySelectorAll('#location, #filter-location, #stats-filter-location');
+            dropdowns.forEach(select => {
+                select.innerHTML = '<option value="">-- اختر الموقع --</option>';
+                settings.locations.forEach(loc => {
+                    const option = document.createElement('option');
+                    option.value = loc.name;
+                    option.textContent = loc.name;
+                    select.appendChild(option);
+                });
+            });
+        }
+
+        function populateSlaughterTypesDropdowns() {
+            const dropdowns = document.querySelectorAll('#slaughter-type, #stats-filter-slaughter-type');
+            dropdowns.forEach(select => {
+                select.innerHTML = '<option value="">-- اختر نوع الذبيحة --</option>';
+                settings.slaughterSettings.forEach(s => {
+                    const option = document.createElement('option');
+                    option.value = s.type;
+                    option.textContent = s.type;
+                    select.appendChild(option);
+                });
+            });
+        }
+
+        function populateStickerNumbersDropdown() {
+            stickerNumberSelect.innerHTML = '';
+            for (let i = 1; i <= 1000; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                stickerNumberSelect.appendChild(option);
+            }
+        }
+
+        function updateSlaughterPriceAndCuttingTypes() {
+            const selectedType = slaughterTypeSelect.value;
+            const slaughter = settings.slaughterSettings.find(s => s.type === selectedType);
+            if (slaughter) {
+                priceInput.value = slaughter.price;
+                cuttingTypeSelect.innerHTML = '';
+                slaughter.cuttingTypes.forEach(cut => {
+                    const option = document.createElement('option');
+                    option.value = cut;
+                    option.textContent = cut;
+                    cuttingTypeSelect.appendChild(option);
+                });
+            } else {
+                priceInput.value = '';
+                cuttingTypeSelect.innerHTML = '<option value="">-- اختر نوع التقطيع --</option>';
+            }
+        }
+
+        function generateInvoiceNumber(prefix) {
+            if (!invoiceCounters[prefix]) {
+                invoiceCounters[prefix] = 0;
+            }
+            invoiceCounters[prefix]++;
+            return `${prefix}-${String(invoiceCounters[prefix]).padStart(5, '0')}`;
+        }
+
+        function updateInvoiceNumberPrefix() {
+            const selectedLocation = settings.locations.find(loc => loc.name === locationSelect.value);
+            if (selectedLocation) {
+                const prefix = selectedLocation.prefix;
+                const nextNumber = (invoiceCounters[prefix] || 0) + 1;
+                invoiceNumberInput.value = `${prefix}-${String(nextNumber).padStart(5, '0')}`;
+            } else {
+                invoiceNumberInput.value = '';
+            }
+        }
+
+        // New function to lookup customer name by phone number
+        function lookupCustomerName() {
+            const phoneNumber = phoneNumberInput.value;
+            // Find the last record with this phone number
+            const lastRecord = dailyRecords.find(record => record.phoneNumber === phoneNumber);
+            if (lastRecord) {
+                customerNameInput.value = lastRecord.customerName;
+            } else {
+                customerNameInput.value = '';
+            }
+        }
+
+        // Login & Logout
+        function handleLogin() {
+            const employeeId = employeeIdInput.value.trim();
+            if (settings.users.includes(employeeId)) {
+                currentUserId = employeeId;
+                if (employeeId === EMPLOYEE_ID) {
+                    // Admin
+                    settingsBtn.style.display = 'flex';
+                } else {
+                    // Regular user
+                    settingsBtn.style.display = 'none';
+                }
+                showScreen('dashboard-screen');
+            } else {
+                alert('الرقم الوظيفي غير صحيح');
+            }
+        }
+        
+        function logout() {
+            currentUserId = null;
+            employeeIdInput.value = '';
+            showScreen('login-screen');
+        }
+
+        // Data Entry Screen Actions
+        function addSlaughterRecord() {
+            const record = {
+                date: new Date().toLocaleDateString('ar-SA'),
+                location: locationSelect.value,
+                phoneNumber: phoneNumberInput.value,
+                customerName: customerNameInput.value,
+                invoiceNumber: invoiceNumberInput.value,
+                slaughterNumber: document.getElementById('slaughter-number').value,
+                stickerNumber: stickerNumberSelect.value,
+                slaughterType: slaughterTypeSelect.value,
+                cuttingType: cuttingTypeSelect.value,
+                quantity: document.getElementById('quantity').value,
+                price: priceInput.value,
+                accessories: document.getElementById('accessories').value,
+                paymentMethod: document.getElementById('payment-method').value,
+                total: document.getElementById('quantity').value * priceInput.value
+            };
+
+            if (Object.values(record).some(val => !val)) {
+                alert('يرجى ملء جميع الحقول المطلوبة.');
+                return;
+            }
+            
+            // Check if invoice number is already used
+            if(dailyRecords.find(r => r.invoiceNumber === record.invoiceNumber)) {
+                record.invoiceNumber = generateInvoiceNumber(settings.locations.find(loc => loc.name === record.location).prefix);
+            } else {
+                // Manually increment the counter if it's the first one of the day for this location
+                if(!invoiceCounters[settings.locations.find(loc => loc.name === record.location).prefix]) {
+                    invoiceCounters[settings.locations.find(loc => loc.name === record.location).prefix] = 0;
+                }
+                invoiceCounters[settings.locations.find(loc => loc.name === record.location).prefix]++;
+            }
+
+            dailyRecords.push(record);
+            saveState();
+            alert('تمت إضافة الذبيحة بنجاح!');
+            
+            // Clear form and prepare for next entry
+            customerNameInput.value = '';
+            phoneNumberInput.value = '';
+            document.getElementById('slaughter-number').value = '';
+            document.getElementById('quantity').value = 1;
+            document.getElementById('accessories').value = 'كل شيء';
+            document.getElementById('payment-method').value = 'كاش';
+            updateInvoiceNumberPrefix();
+        }
+
+        // Customer Report Screen Actions
+        function populateCustomerReportTable(recordsToDisplay) {
+            customerReportTableBody.innerHTML = '';
+            recordsToDisplay.forEach(record => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-200 hover:bg-gray-100';
+                row.innerHTML = `
+                    <td class="py-3 px-6 text-right">${record.date}</td>
+                    <td class="py-3 px-6 text-right">${record.phoneNumber}</td>
+                    <td class="py-3 px-6 text-right">${record.customerName}</td>
+                    <td class="py-3 px-6 text-right">${record.invoiceNumber}</td>
+                    <td class="py-3 px-6 text-right">${record.slaughterType}</td>
+                    <td class="py-3 px-6 text-right">${record.slaughterNumber}</td>
+                    <td class="py-3 px-6 text-right">${record.quantity}</td>
+                    <td class="py-3 px-6 text-right">${record.total}</td>
+                `;
+                customerReportTableBody.appendChild(row);
+            });
+        }
+
+        function filterCustomerReport() {
+            const filterLocation = document.getElementById('filter-location').value;
+            const filterDate = document.getElementById('filter-date').value;
+
+            const filteredRecords = dailyRecords.filter(record => {
+                const matchesLocation = !filterLocation || record.location === filterLocation;
+                const matchesDate = !filterDate || record.date === new Date(filterDate).toLocaleDateString('ar-SA');
+                return matchesLocation && matchesDate;
+            });
+            reportLocationTitle.textContent = filterLocation ? `تقرير المسلخ: ${filterLocation}` : 'تقرير عام';
+            populateCustomerReportTable(filteredRecords);
+        }
+
+        function exportCustomerReportToPdf() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ format: 'a4', orientation: 'landscape', unit: 'mm' });
+
+            // Define Arabic font (Amiri) - Base64 encoded font data
+            // This is a placeholder. In a real-world scenario, you would
+            // get this from a font file or a library like jspdf-autotable's
+            // arabic locale. For this example, we rely on the external script.
+            // jspdf-autotable's ar_EG.js includes a font, so we'll use that.
+            doc.addFont('Amiri-Regular.ttf', 'Amiri', 'normal');
+            doc.setFont('Amiri');
+
+            const headers = [['التاريخ', 'رقم التليفون', 'اسم المتعامل', 'رقم الفاتورة', 'نوع الذبيحة', 'رقم الذبيحة', 'العدد', 'الإجمالي']];
+            const data = dailyRecords.map(record => [
+                record.date, record.phoneNumber, record.customerName, record.invoiceNumber,
+                record.slaughterType, record.slaughterNumber, record.quantity, record.total
+            ]);
+
+            // Add logo
+            if (settings.images.appLogo) {
+                const logo = settings.images.appLogo;
+                doc.addImage(logo, 'PNG', 10, 10, 20, 20); // x, y, width, height
+            }
+            
+            doc.autoTable({
+                head: headers,
+                body: data,
+                styles: {
+                    font: 'Amiri',
+                    halign: 'right',
+                    direction: 'rtl',
+                    cellPadding: 2,
+                    fontSize: 8,
+                },
+                headStyles: {
+                    fillColor: [200, 200, 200],
+                    textColor: [0, 0, 0],
+                    fontStyle: 'bold',
+                },
+                margin: { top: 35, left: 10, right: 10, bottom: 10 },
+                didDrawPage: function(data) {
+                    doc.setFontSize(18);
+                    doc.text("مسالخ بلدية منطقة الظفرة - تقرير المتعاملين", doc.internal.pageSize.width / 2, 25, { align: "center", font: 'Amiri' });
+                }
+            });
+            
+            doc.save('تقرير-المتعاملين.pdf');
+        }
+
+        // Stats Report Screen Actions
+        function filterStatsReport() {
+            const filterLocation = document.getElementById('stats-filter-location').value;
+            const filterDate = document.getElementById('stats-filter-date').value;
+            const filterSlaughterType = document.getElementById('stats-filter-slaughter-type').value;
+            const filterCuttingType = document.getElementById('stats-filter-cutting-type').value;
+
+            const filteredRecords = dailyRecords.filter(record => {
+                const matchesLocation = !filterLocation || record.location === filterLocation;
+                const matchesDate = !filterDate || record.date === new Date(filterDate).toLocaleDateString('ar-SA');
+                const matchesSlaughterType = !filterSlaughterType || record.slaughterType === filterSlaughterType;
+                const matchesCuttingType = !filterCuttingType || record.cuttingType === filterCuttingType;
+                return matchesLocation && matchesDate && matchesSlaughterType && matchesCuttingType;
+            });
+
+            const totalCount = filteredRecords.reduce((sum, record) => sum + parseInt(record.quantity), 0);
+            const totalPrice = filteredRecords.reduce((sum, record) => sum + parseFloat(record.total), 0);
+            const totalSlaughterTypes = {};
+            const totalCuttingTypes = {};
+            
+            filteredRecords.forEach(record => {
+                totalSlaughterTypes[record.slaughterType] = (totalSlaughterTypes[record.slaughterType] || 0) + parseInt(record.quantity);
+                totalCuttingTypes[record.cuttingType] = (totalCuttingTypes[record.cuttingType] || 0) + parseInt(record.quantity);
+            });
+
+            statsReportTableBody.innerHTML = `
+                <tr class="border-b border-gray-200"><td class="py-3 px-6 text-right">الموقع</td><td class="py-3 px-6 text-right">${filterLocation || 'الكل'}</td><td></td></tr>
+                <tr class="border-b border-gray-200"><td class="py-3 px-6 text-right">التاريخ</td><td class="py-3 px-6 text-right">${filterDate || 'الكل'}</td><td></td></tr>
+                <tr class="border-b border-gray-200"><td class="py-3 px-6 text-right font-bold">إجمالي الذبائح</td><td class="py-3 px-6 text-right"></td><td class="py-3 px-6 text-right font-bold">${totalCount}</td></tr>
+                <tr class="border-b border-gray-200"><td class="py-3 px-6 text-right font-bold">إجمالي المبلغ</td><td class="py-3 px-6 text-right"></td><td class="py-3 px-6 text-right font-bold">${totalPrice.toFixed(2)}</td></tr>
+            `;
+
+            for(const type in totalSlaughterTypes) {
+                statsReportTableBody.innerHTML += `
+                    <tr class="border-b border-gray-200"><td class="py-3 px-6 text-right">العدد حسب النوع</td><td class="py-3 px-6 text-right">${type}</td><td class="py-3 px-6 text-right">${totalSlaughterTypes[type]}</td></tr>
+                `;
+            }
+
+            for(const type in totalCuttingTypes) {
+                statsReportTableBody.innerHTML += `
+                    <tr class="border-b border-gray-200"><td class="py-3 px-6 text-right">العدد حسب التقطيع</td><td class="py-3 px-6 text-right">${type}</td><td class="py-3 px-6 text-right">${totalCuttingTypes[type]}</td></tr>
+                `;
+            }
+        }
+
+        function exportStatsReportToPdf() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ format: 'a4', orientation: 'portrait', unit: 'mm' });
+
+            doc.addFont('Amiri-Regular.ttf', 'Amiri', 'normal');
+            doc.setFont('Amiri');
+            
+            // Add logo
+            if (settings.images.appLogo) {
+                const logo = settings.images.appLogo;
+                doc.addImage(logo, 'PNG', 10, 10, 20, 20); // x, y, width, height
+            }
+
+            const tableHtml = document.getElementById('stats-report-table-body');
+            const tableData = [];
+            tableData.push([`البند`, `التفاصيل`, `العدد`].reverse());
+
+            // Extract data from the HTML table
+            for (let i = 0; i < tableHtml.rows.length; i++) {
+                const row = tableHtml.rows[i];
+                const rowData = [
+                    row.cells[0].textContent,
+                    row.cells[1].textContent,
+                    row.cells[2].textContent
+                ].reverse(); // Reverse for RTL display
+                tableData.push(rowData);
+            }
+            
+            doc.autoTable({
+                head: [tableData[0]],
+                body: tableData.slice(1),
+                styles: {
+                    font: 'Amiri',
+                    halign: 'right',
+                    direction: 'rtl',
+                    cellPadding: 2,
+                    fontSize: 10
+                },
+                headStyles: {
+                    fillColor: [200, 200, 200],
+                    textColor: [0, 0, 0],
+                    fontStyle: 'bold'
+                },
+                margin: { top: 35, left: 10, right: 10, bottom: 10 },
+                didDrawPage: function(data) {
+                    doc.setFontSize(18);
+                    doc.text("تقرير الإحصاء والمالية", doc.internal.pageSize.width / 2, 25, { align: "center", font: 'Amiri' });
+                }
+            });
+
+            doc.save('تقرير-الإحصاء-والمالية.pdf');
+        }
+
+        // Invoices Screen Actions
+        function searchInvoiceByPhone() {
+            const phone = document.getElementById('invoice-search-phone').value;
+            const filteredRecords = dailyRecords.filter(record => record.phoneNumber === phone);
+            
+            invoiceDetailsDiv.classList.add('hidden');
+            noInvoiceFoundDiv.classList.add('hidden');
+
+            if (filteredRecords.length > 0) {
+                const latestInvoice = filteredRecords[filteredRecords.length - 1]; // Show the latest invoice
+                document.getElementById('invoice-details-number').textContent = latestInvoice.invoiceNumber;
+                
+                invoiceDetailsBody.innerHTML = `
+                    <tr class="border-b border-gray-200"><td class="py-2 px-4 font-bold">التاريخ</td><td class="py-2 px-4">${latestInvoice.date}</td></tr>
+                    <tr class="border-b border-gray-200"><td class="py-2 px-4 font-bold">رقم الفاتورة</td><td class="py-2 px-4">${latestInvoice.invoiceNumber}</td></tr>
+                    <tr class="border-b border-gray-200"><td class="py-2 px-4 font-bold">رقم الذبيحة</td><td class="py-2 px-4">${latestInvoice.slaughterNumber}</td></tr>
+                    <tr class="border-b border-gray-200"><td class="py-2 px-4 font-bold">نوع الذبيحة</td><td class="py-2 px-4">${latestInvoice.slaughterType}</td></tr>
+                    <tr class="border-b border-gray-200"><td class="py-2 px-4 font-bold">نوع التقطيع</td><td class="py-2 px-4">${latestInvoice.cuttingType}</td></tr>
+                    <tr class="border-b border-gray-200"><td class="py-2 px-4 font-bold">عدد الذبائح</td><td class="py-2 px-4">${latestInvoice.quantity}</td></tr>
+                    <tr class="border-b border-gray-200"><td class="py-2 px-4 font-bold">السعر</td><td class="py-2 px-4">${latestInvoice.price}</td></tr>
+                    <tr class="border-b border-gray-200"><td class="py-2 px-4 font-bold">الإجمالي</td><td class="py-2 px-4">${latestInvoice.total}</td></tr>
+                    <tr class="border-b border-gray-200"><td class="py-2 px-4 font-bold">اسم المتعامل</td><td class="py-2 px-4">${latestInvoice.customerName}</td></tr>
+                `;
+
+                invoiceDetailsDiv.classList.remove('hidden');
+            } else {
+                noInvoiceFoundDiv.classList.remove('hidden');
+            }
+        }
+
+        // Print Functions
+        function printInvoice(sourceId) {
+            let record;
+            if(sourceId === 'data-entry-print') {
+                const invoiceNum = invoiceNumberInput.value;
+                record = dailyRecords.find(r => r.invoiceNumber === invoiceNum);
+            } else {
+                const invoiceNum = document.getElementById('invoice-details-number').textContent;
+                record = dailyRecords.find(r => r.invoiceNumber === invoiceNum);
+            }
+
+            if (!record) {
+                alert('لا توجد بيانات لطباعتها.');
+                return;
+            }
+
+            const printContent = `
+                <div class="p-8">
+                    <div class="flex justify-between items-center mb-6">
+                        <img src="${settings.images.appLogo}" alt="شعار" class="h-20">
+                        <h1 class="text-3xl font-bold">مسالخ منطقة الظفرة</h1>
+                    </div>
+                    <h2 class="text-xl mb-4 text-center">الموقع: ${record.location}</h2>
+                    <table class="w-full text-lg border-collapse">
+                        <tbody>
+                            <tr class="border"><td class="p-2 font-bold w-1/2">التاريخ</td><td class="p-2">${record.date}</td></tr>
+                            <tr class="border"><td class="p-2 font-bold">رقم الفاتورة</td><td class="p-2">${record.invoiceNumber}</td></tr>
+                            <tr class="border"><td class="p-2 font-bold">رقم الذبيحة</td><td class="p-2">${record.slaughterNumber}</td></tr>
+                            <tr class="border"><td class="p-2 font-bold">نوع الذبيحة</td><td class="p-2">${record.slaughterType}</td></tr>
+                            <tr class="border"><td class="p-2 font-bold">نوع التقطيع</td><td class="p-2">${record.cuttingType}</td></tr>
+                            <tr class="border"><td class="p-2 font-bold">عدد الذبائح</td><td class="p-2">${record.quantity}</td></tr>
+                            <tr class="border"><td class="p-2 font-bold">السعر</td><td class="p-2">${record.price}</td></tr>
+                            <tr class="border"><td class="p-2 font-bold">الإجمالي</td><td class="p-2">${record.total}</td></tr>
+                            <tr class="border"><td class="p-2 font-bold">اسم المتعامل</td><td class="p-2">${record.customerName}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            openPrintModal(printContent);
+        }
+
+        function printFoodCard() {
+            const record = dailyRecords[dailyRecords.length - 1]; // Get the last entry
+            if (!record) {
+                alert('لا توجد بيانات لطباعتها.');
+                return;
+            }
+
+            const productionDate = new Date();
+            let expiryDate = new Date();
+            const slaughterType = record.slaughterType;
+            if (slaughterType === 'خروف' || slaughterType === 'ماعز') {
+                expiryDate.setDate(productionDate.getDate() + 14);
+            } else {
+                expiryDate.setDate(productionDate.getDate() + 21);
+            }
+            
+            // تم تعديل تصميم البطاقة الغذائية لتكون أكثر احترافية
+            const printContent = `
+                <div class="food-card flex flex-row-reverse" style="width: 9.701in; height: 1.907in; font-family: 'Cairo', sans-serif;">
+                    <div class="flex flex-col items-center justify-center p-2" style="width: 30%;">
+                        <img src="${settings.images.foodCard}" alt="شعار" style="height: 1.5in; width: auto; object-fit: contain;">
+                        <div class="text-xs text-center font-bold mt-2">${record.location}</div>
+                    </div>
+                    <div class="flex-grow flex flex-col justify-between items-stretch gap-2 px-2">
+                        <div class="flex justify-between gap-1">
+                            <div class="flex flex-col w-1/2">
+                                <div class="text-sm font-bold text-center">نوع الذبيحة</div>
+                                <div class="border-2 border-black p-1 text-center text-xs">${record.slaughterType}</div>
+                            </div>
+                            <div class="flex flex-col w-1/2">
+                                <div class="text-sm font-bold text-center">نوع التقطيع</div>
+                                <div class="border-2 border-black p-1 text-center text-xs">${record.cuttingType}</div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between gap-1">
+                            <div class="flex flex-col w-1/2">
+                                <div class="text-sm font-bold text-center">تاريخ الإنتاج</div>
+                                <div class="border-2 border-black p-1 text-center text-xs">${productionDate.toLocaleDateString('ar-SA')}</div>
+                            </div>
+                            <div class="flex flex-col w-1/2">
+                                <div class="text-sm font-bold text-center">تاريخ الانتهاء</div>
+                                <div class="border-2 border-black p-1 text-center text-xs">${expiryDate.toLocaleDateString('ar-SA')}</div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between gap-1">
+                            <div class="flex flex-col w-1/2">
+                                <div class="text-sm font-bold text-center">رقم الإستيكر</div>
+                                <div class="border-2 border-black p-1 text-center text-xs">${record.stickerNumber}</div>
+                            </div>
+                            <div class="flex flex-col w-1/2">
+                                <div class="text-sm font-bold text-center">رقم الذبيحة</div>
+                                <div class="border-2 border-black p-1 text-center text-xs">${record.slaughterNumber}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            openPrintModal(printContent);
+        }
+
+        function openPrintModal(content) {
+            printArea.innerHTML = content;
+            printModal.classList.remove('hidden');
+            setTimeout(() => {
+                window.print();
+            }, 500); // Give browser time to render
+        }
+        
+        function closePrintModal() {
+            printModal.classList.add('hidden');
+            printArea.innerHTML = '';
+        }
+
+        // Settings Screen Actions
+        function initSettingsScreen() {
+            document.getElementById('admin-id-input').value = EMPLOYEE_ID;
+            
+            const locationsList = document.getElementById('locations-list');
+            locationsList.innerHTML = '';
+            settings.locations.forEach(loc => {
+                locationsList.innerHTML += `<div class="bg-gray-100 p-2 rounded mb-1">${loc.name} (${loc.prefix})</div>`;
+            });
+
+            const slaughterTypesList = document.getElementById('slaughter-types-list');
+            slaughterTypesList.innerHTML = '';
+            settings.slaughterSettings.forEach(s => {
+                slaughterTypesList.innerHTML += `<div class="bg-gray-100 p-2 rounded mb-1">النوع: ${s.type}, السعر: ${s.price}, التقطيع: ${s.cuttingTypes.join(', ')}</div>`;
+            });
+        }
+
+        function addLocation() {
+            const newName = document.getElementById('new-location-name').value;
+            const newPrefix = document.getElementById('new-location-prefix').value;
+            if (newName && newPrefix) {
+                settings.locations.push({ name: newName, prefix: newPrefix.toUpperCase() });
+                document.getElementById('new-location-name').value = '';
+                document.getElementById('new-location-prefix').value = '';
+                initSettingsScreen();
+            } else {
+                alert('يرجى إدخال اسم الموقع والبادئة.');
+            }
+        }
+
+        function addSlaughterSetting() {
+            const newType = document.getElementById('new-slaughter-type').value;
+            const newCutting = document.getElementById('new-cutting-type').value;
+            const newPrice = document.getElementById('new-slaughter-price').value;
+            if (newType && newCutting && newPrice) {
+                const existing = settings.slaughterSettings.find(s => s.type === newType);
+                if(existing) {
+                    existing.cuttingTypes.push(newCutting);
+                } else {
+                    settings.slaughterSettings.push({ type: newType, cuttingTypes: [newCutting], price: parseFloat(newPrice) });
+                }
+                document.getElementById('new-slaughter-type').value = '';
+                document.getElementById('new-cutting-type').value = '';
+                document.getElementById('new-slaughter-price').value = '';
+                initSettingsScreen();
+            } else {
+                alert('يرجى إدخال نوع الذبيحة، نوع التقطيع، والسعر.');
+            }
+        }
+
+        function saveSettings() {
+            const files = {
+                appLogo: document.getElementById('upload-app-logo').files[0],
+                welcome: document.getElementById('upload-welcome-image').files[0],
+                foodCard: document.getElementById('upload-food-card-logo').files[0]
+            };
+
+            const promises = Object.keys(files).map(key => {
+                return new Promise((resolve, reject) => {
+                    if (files[key]) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            settings.images[key] = e.target.result;
+                            resolve();
+                        };
+                        reader.onerror = reject;
+                        reader.readAsDataURL(files[key]);
+                    } else {
+                        resolve();
+                    }
+                });
+            });
+
+            Promise.all(promises).then(() => {
+                saveState();
+                updateImages();
+                populateLocationsDropdowns();
+                populateSlaughterTypesDropdowns();
+                alert('تم حفظ الإعدادات بنجاح!');
+                showScreen('dashboard-screen');
+            }).catch(e => {
+                console.error(e);
+                alert('حدث خطأ أثناء حفظ الإعدادات.');
+            });
+        }
+        
+        // Final initialization on window load
+        window.onload = initApp;
+    </script>
+</body>
+</html>
